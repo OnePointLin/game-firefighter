@@ -61,13 +61,15 @@ table.dt tr.hl td{outline:2px solid var(--red2);}
 .srow .num{width:30px;text-align:right;}
 .bar{flex:1;height:13px;border-radius:8px;background:#f1e7df;overflow:hidden;}
 .bar i{display:block;height:100%;border-radius:8px;width:0;}
-.chips{display:flex;gap:5px;flex-wrap:wrap;}
+.chips{display:flex;gap:5px;flex-wrap:wrap;height:47px;overflow:hidden;align-content:flex-start;}
+#stageBox{flex:none;width:100%;overflow:hidden;position:relative;}
+#stage{width:390px;display:flex;flex-direction:column;transform-origin:0 0;position:absolute;left:0;top:0;}
 .chip{font-size:12px;padding:2px 8px;border-radius:10px;background:#f6ede6;font-weight:700;}
 .chip.ok{background:#c6edc0;color:#2f6b2a;}
 .chip.ing{background:#ffe9a8;}
 .chip.bad{background:#e2dcd8;color:#9a8f89;text-decoration:line-through;}
 
-.scene{position:relative;flex:1;min-height:150px;margin:8px 12px 0;border-radius:18px;overflow:hidden;background:#ffeede;}
+.scene{position:relative;flex:none;height:300px;margin:8px 12px 0;border-radius:18px;overflow:hidden;background:#ffeede;}
 .wall{position:absolute;left:0;right:0;top:0;bottom:28%;background:repeating-linear-gradient(90deg,#ffe9d6 0 22px,#ffe1ca 22px 44px);}
 .floor{position:absolute;left:0;right:0;bottom:0;height:28%;background:repeating-linear-gradient(90deg,#e8c4a2 0 40px,#e2bb97 40px 80px);}
 .window{position:absolute;top:8%;left:5%;width:28%;height:30%;border:5px solid #fff;border-radius:12px;overflow:hidden;box-shadow:0 3px 0 #f0d8c4;}
@@ -114,7 +116,7 @@ table.dt tr.hl td{outline:2px solid var(--red2);}
 .tl .tc:first-child{border-radius:6px 0 0 6px}.tl .tc:last-child{border-radius:0 6px 6px 0}
 .tlnow{position:absolute;top:-4px;width:4px;height:22px;background:var(--ink);border-radius:2px;margin-left:-2px;}
 .tllab{display:flex;justify-content:space-between;font-size:10px;margin:2px 12px 0;color:#9a8a80;font-weight:700;}
-.log{margin:6px 12px 0;background:#fff;border-radius:12px;padding:5px 10px;font-size:12.5px;height:62px;overflow:hidden;line-height:1.55;}
+.log{margin:6px 12px 0;background:#fff;border-radius:12px;padding:5px 10px;font-size:12.5px;flex:1;min-height:44px;overflow:hidden;line-height:1.55;}
 .log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .log div:first-child{font-weight:800;}
 .log div:not(:first-child){color:#a0918a;}
@@ -294,6 +296,7 @@ table.dt th{font-size:11px;line-height:1.25;}
     <div><div class="clock" id="clock">08:00</div><div class="daytag" id="daytag">第一關 · 第 1 天</div></div>
     <div><button class="tbtn" id="spdBtn" onclick="cycleSpeed()">速度 1x</button><button class="tbtn" onclick="userPause()">暫停</button></div>
   </div>
+  <div id="stageBox"><div id="stage">
   <div class="dutyrow"><span>目前勤務</span><span class="pill" id="pill">備勤</span><span id="nextDuty" style="color:#9a7b70;font-weight:700"></span></div>
   <div class="stats">
     <div class="srow"><span>飢餓度</span><div class="bar"><i id="hunBar"></i></div><span class="num" id="hunNum">0</span></div>
@@ -317,6 +320,7 @@ table.dt th{font-size:11px;line-height:1.25;}
   </div>
   <div class="tl" id="tl"><div class="tlnow" id="tlnow"></div></div>
   <div class="tllab"><span>08</span><span>12</span><span>16</span><span>20</span><span>00</span><span>04</span><span>08</span></div>
+  </div></div>
   <div class="log" id="log"></div>
   <div class="acts">
     <button class="btn green" id="eatBtn" onclick="openEat()">吃飯</button>
@@ -590,6 +594,7 @@ function beginDay(){
   const tl=$('#tl');tl.querySelectorAll('.tc').forEach(e=>e.remove());
   G.me.forEach(r=>{const d=document.createElement('div');d.className='tc r-'+r;tl.insertBefore(d,$('#tlnow'));});
   $('#log').innerHTML='';
+  fitStage();requestAnimationFrame(fitStage);
   G.running=true;G.paused=false;G.speed=1;$('#spdBtn').textContent='速度 1x';
   G.lastState=effState();
   log('早安！今天第一班是'+NAME[G.lastState]+'，早餐已經送來了。');
@@ -668,6 +673,17 @@ function loop(ts){
   if(G&&G.running)render();
   requestAnimationFrame(loop);
 }
+/* 固定上方畫面比例：寬度縮放；螢幕太矮時改用高度縮放，多出來的高度給訊息欄 */
+function fitStage(){
+  const g=$('#game');if(!g.classList.contains('on'))return;
+  const st=$('#stage'),box=$('#stageBox');
+  const W=g.clientWidth,h0=st.offsetHeight;
+  const avail=g.clientHeight-g.querySelector('.top').offsetHeight-g.querySelector('.acts').offsetHeight-56;
+  const sc=Math.min(W/390,avail/h0);
+  box.style.height=(h0*sc)+'px';
+  st.style.transform='translateX('+((W-390*sc)/2)+'px) scale('+sc+')';
+}
+window.addEventListener('resize',fitStage);
 function cycleSpeed(){G.speed=G.speed===1?2:G.speed===2?4:1;$('#spdBtn').textContent='速度 '+G.speed+'x';}
 function userPause(){G.userPaused=true;openModal('#pauseM');}
 function userResume(){G.userPaused=false;closeModal('#pauseM');}
