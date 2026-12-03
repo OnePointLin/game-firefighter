@@ -387,7 +387,7 @@ table.dt th{font-size:11px;line-height:1.25;}
   <div class="sheet help">
     <div class="h2">遊戲說明</div>
     <p>上班時間 <b>08:00 到隔天 08:00</b>。目標：在 24 小時內<b>吃完三餐</b>、<b>好好休息</b>、<b>完成所有業務</b>。</p>
-    <p><b>分組</b>：每個時段分三組：我一組，阿凱、小陳、志豪、建宏兩兩一組，組合會交錯（例如上午阿凱小陳一起救護、下午改阿凱志豪）。00-06 以外的救護班、值班、備勤平均分配。</p>
+    <p><b>排班</b>：五個人輪流擔任值班、救護班、備勤，同事的組合會交錯（例如上午阿凱小陳一起救護、下午改阿凱志豪）。00-06 以外的勤務平均分配。</p>
     <p><b>業務</b>：一天要完成安檢文件 10 份。訓練和出勤以外的時間都可以做：看圖判斷設備合格或不合格，再蓋章。</p>
     <p><b>過關</b>：完成訓練、安檢文件 10 份，且疲勞度低於 90 就過關。滿分 3 顆星：最後飢餓度 60 以上扣 1 顆、疲勞度 60 以上扣 1 顆、缺失（選錯、放錯、太慢等）3 次以上扣 1 顆（過關最少 1 顆）。飯沒吃完不扣星，但出勤和訓練會讓肚子餓得更快。</p>
     <p><b>三餐</b>：08:00 早餐、12:00 午餐、18:00 晚餐。每餐要吃 100 口，飯菜會慢慢變涼。吃下第一口後 3 小時就會壞掉。</p>
@@ -491,41 +491,39 @@ const ITEMPIC={
 const icon=n=>`<span class="ic">${ITEMPIC[n]||''}</span>`;
 
 /* ---------- schedule ---------- */
-/* 三組人：我一組，另外四人每段兩兩一組（組合可以交錯，例如上午阿凱小陳、下午阿凱志豪）
-   白天每 2 小時一格，三組各做救護班、值班、備勤其中一種；每人各種勤務都是 6 小時，連續 2 或 4 小時 */
-const PAIRS=[[[1,2],[3,4]],[[1,3],[2,4]],[[1,4],[2,3]]];
+/* 五個人每個時段固定：1 人值班、2 人救護班、2 人備勤（同事組合會交錯）
+   白天每 2 小時一格，連續同一勤務最多 4 小時；夜間 00-06 為完整 6 小時不換人 */
 function genSched(lv){
-  const R=['E','D','S'],nr=LEVELS[lv].night;
+  const nr=LEVELS[lv].night,NEED={D:1,E:2,S:2};
+  const rest=r=>{const n={...NEED};n[r]--;const a=[];for(const k in n)for(let i=0;i<n[k];i++)a.push(k);return a;};
+  const perms=arr=>{const out=new Set();const go=(a,cur)=>{if(!a.length){out.add(cur.join(''));return;}a.forEach((x,i)=>go([...a.slice(0,i),...a.slice(i+1)],[...cur,x]));};go(arr,[]);return [...out].map(x=>x.split(''));};
   for(let k=0;k<3000;k++){
-    // 玩家
-    const ps=shuffle(['E','E','E','D','D','D','S','S','S']);
+    // 玩家：值班 2、救護 3、備勤 4 格
+    const ps=shuffle(['D','D','E','E','E','S','S','S','S']);
     let ok=true,run=1;
     for(let sl=1;sl<8;sl++){if(ps[sl]===ps[sl-1]){if(++run>2)ok=false;}else run=1;}
     if(ps[7]===nr||ps[8]===nr)ok=false;
     const tsl=[1,2,3,4].filter(sl=>ps[sl]==='S');
     if(!ok||!tsl.length)continue;
-    // 夜間：另外兩種勤務給兩組同事
-    const no=shuffle(R.filter(r=>r!==nr)),np=pick(PAIRS);
-    const night={};np[0].forEach(c=>night[c]=no[0]);np[1].forEach(c=>night[c]=no[1]);
-    // 同事：逐格回溯
+    // 夜間：同事補滿 1 值班 2 救護 2 備勤，整段 6 小時不換人
+    const nrest=shuffle(rest(nr));const night=[null,...nrest];
+    const cap={D:2,E:4,S:4};
     const cs=[null,[],[],[],[]],cnt=[null,{E:0,D:0,S:0},{E:0,D:0,S:0},{E:0,D:0,S:0},{E:0,D:0,S:0}];
     const okRole=(c,sl,r)=>{
-      if(cnt[c][r]>=3)return false;
+      if(cnt[c][r]>=cap[r])return false;
       if((sl===7||sl===8)&&night[c]===r)return false;
       if(sl>=2&&sl<=7&&cs[c][sl-1]===r&&cs[c][sl-2]===r)return false;
       return true;
     };
     let tries=0;
     const bt=sl=>{
-      if(++tries>4000)return false;
+      if(++tries>5000)return false;
       if(sl===9)return true;
-      const rr=R.filter(r=>r!==ps[sl]);
-      const opts=[];PAIRS.forEach(pp=>{opts.push([pp[0],rr[0],pp[1],rr[1]]);opts.push([pp[0],rr[1],pp[1],rr[0]]);});
-      for(const [a,ra,b,rb] of shuffle(opts)){
-        if(!a.every(c=>okRole(c,sl,ra))||!b.every(c=>okRole(c,sl,rb)))continue;
-        a.forEach(c=>{cs[c][sl]=ra;cnt[c][ra]++;});b.forEach(c=>{cs[c][sl]=rb;cnt[c][rb]++;});
+      for(const as of shuffle(perms(rest(ps[sl])))){
+        if(!as.every((r,i)=>okRole(i+1,sl,r)))continue;
+        as.forEach((r,i)=>{cs[i+1][sl]=r;cnt[i+1][r]++;});
         if(bt(sl+1))return true;
-        a.forEach(c=>{cnt[c][ra]--;cs[c][sl]=undefined;});b.forEach(c=>{cnt[c][rb]--;cs[c][sl]=undefined;});
+        as.forEach((r,i)=>{cnt[i+1][r]--;cs[i+1][sl]=undefined;});
       }
       return false;
     };
