@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ff6b6b">
 <title>消防隊的一天</title>
+<script data-goatcounter="https://onepoint.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
 :root{--red:#ff6b6b;--red2:#e94f4f;--cream:#fff6ec;--ink:#4a3b3b;--yellow:#ffd166;--gray:#e3d6cc;}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none;}
@@ -32,6 +33,8 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;}
 .lvbtn small{font-size:13px;color:#9a7b70;}
 .lvbtn.lock{opacity:.5;}
 .lvbest{flex:1;text-align:center;}
+.players{display:none;background:#fff;border-radius:12px;padding:4px 14px;font-size:13px;font-weight:800;color:#8a6a55;box-shadow:0 2px 0 var(--gray);}
+.players b{color:var(--red2);font-size:16px;margin:0 3px;}
 .lvbest small{display:block;font-size:11px;color:#9a7b70;}
 .lvbest b{font-size:17px;color:var(--red2);display:inline;}
 .rscore{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0;}
@@ -256,6 +259,25 @@ table.dt tr.hl td{outline:2px solid var(--red2);}
 .person.drunk>svg:first-child{transform:rotate(80deg) translateX(-10px);width:80px;margin:0 auto;}
 .person.drunk .bottle{position:absolute;right:-20px;bottom:0;width:30px;transform:rotate(70deg);}
 table.dt th{font-size:11px;line-height:1.25;}
+.trsel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;}
+.trbar{height:10px;background:#f1e7df;border-radius:6px;overflow:hidden;margin:8px 0;}
+.trbar i{display:block;height:100%;background:#ffc93c;border-radius:6px;}
+.trnum{text-align:center;font-weight:900;font-size:22px;color:var(--red2);}
+.trarea{position:relative;height:230px;background:#e9f6ff;border-radius:16px;overflow:hidden;touch-action:none;}
+.tgt{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle,#ff6b6b 0 18%,#fff 19% 38%,#ff6b6b 39% 58%,#fff 59% 78%,#ff6b6b 79%);box-shadow:0 3px 0 rgba(0,0,0,.12);animation:tg .2s;}
+@keyframes tg{from{transform:scale(.3)}}
+.pfig{width:150px;margin:0 auto;display:block;transition:transform .12s;}
+.pfig.down{transform:translateY(16px) scaleY(.85);}
+.lift svg{width:150px;display:block;margin:0 auto;transition:transform .2s;}
+.lift.up svg .bb{transform:translateY(-22px);}
+.lift svg .bb{transition:transform .2s;}
+.buffbox{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:10px 14px;margin-top:10px;box-shadow:0 3px 0 var(--gray);}
+.buffbox .bfig{width:110px;flex:none;}
+.buffbox .bfig svg{width:100%;display:block;}
+.buffbox small{display:block;font-size:12px;color:#9a7b70;font-weight:700;}
+.buffbox b{font-size:22px;color:var(--red2);font-weight:900;display:block;}
+.buffbox span{font-size:13px;font-weight:700;}
+.mbar{display:flex;gap:4px;margin-top:6px;}.mbar i{width:26px;height:8px;border-radius:4px;background:#f1e7df;}.mbar i.on{background:#ff8a5c;}
 /* eat */
 .mtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0;}
 .mtab{background:#fff;border-radius:12px;padding:6px 2px;font-size:13px;font-weight:800;box-shadow:0 3px 0 var(--gray);border:2px solid transparent;}
@@ -286,6 +308,7 @@ table.dt th{font-size:11px;line-height:1.25;}
 <section id="menu" class="screen on">
   <div class="title">消防隊的一天</div>
   <div class="subtitle">上班 08:00 到隔天 08:00，撐過 24 小時！</div>
+  <div class="players" id="players"></div>
   <div class="hero" id="hero"></div>
   <div id="lvList" style="width:100%"></div>
   <button class="btn alt" style="width:100%;margin-top:10px" onclick="openModal('#helpM')">遊戲說明</button>
@@ -335,7 +358,7 @@ table.dt th{font-size:11px;line-height:1.25;}
   <div class="acts">
     <button class="btn green" id="eatBtn" onclick="openEat()">吃飯</button>
     <button class="btn blue" id="sleepBtn" onclick="toggleSleep()">睡覺</button>
-    <button class="btn" id="docBtn" onclick="openDoc()" style="background:#e7a23a;box-shadow:0 4px 0 #c0841f">業務</button>
+    <button class="btn" id="docBtn" onclick="effState()==='T'?openTrain():openDoc()" style="background:#e7a23a;box-shadow:0 4px 0 #c0841f">業務</button>
     <button class="btn alt" onclick="openTable()">勤務表</button>
   </div>
 </section>
@@ -346,6 +369,7 @@ table.dt th{font-size:11px;line-height:1.25;}
   <div id="resTitle" style="text-align:center;font-weight:800;margin:4px 0 8px"></div>
   <div class="stars big" id="resStars" style="justify-content:center"></div>
   <div class="rscore" id="resScore"></div>
+  <div class="buffbox" id="resBuff"></div>
   <div class="res" id="resList"></div>
   <div id="resBtns" style="display:grid;gap:10px"></div>
 </section>
@@ -375,6 +399,15 @@ table.dt th{font-size:11px;line-height:1.25;}
     <div class="h2">業務：安檢文件 <span id="docCnt" style="font-size:16px;color:#9a7b70"></span></div>
     <div class="paper" id="paper"></div>
     <button class="btn alt" style="width:100%;margin-top:10px" onclick="closeDoc()">先放著</button>
+  </div>
+</div>
+
+<!-- TRAIN MODAL -->
+<div class="modal" id="trainM">
+  <div class="sheet">
+    <div class="h2">體能訓練 <span id="trInfo" style="font-size:14px;color:#9a7b70"></span></div>
+    <div id="trBody"></div>
+    <button class="btn alt" style="width:100%;margin-top:10px" onclick="closeTrain()" id="trRest">先休息一下</button>
   </div>
 </div>
 
@@ -412,7 +445,7 @@ table.dt th{font-size:11px;line-height:1.25;}
     <p><b>出勤裝備</b>：畫面中間是自己，周圍是裝備，依照順序把裝備拖曳到身上正確位置。</p>
     <p><b>救護班</b>：待命時可以吃飯休息；一有勤務就要拿鑰匙和器材出發。可能遇到濫用資源、酒醉路倒、車禍、刁民（拿滅火器噴他）或真正的急症。出勤中不能吃不能睡。</p>
     <p><b>值班</b>：可以吃飯、不能睡覺；有派遣要依勤務表廣播正確人員。</p>
-    <p><b>訓練</b>：一天一次 2 小時，不能吃不能睡；被火警打斷，返隊後要繼續完成。</p>
+    <p><b>訓練</b>：一天一次 2 小時，不能吃不能睡；被火警打斷，返隊後要繼續完成。訓練時可以玩伏地挺身、射水標靶、舉重三種小遊戲，每組約 20 分鐘，得分會加進總分，最後依訓練得分展現肌肉。</p>
     <p><b>火警</b>：隨時可能發生，全員出動。在時間內依序穿好裝備，到現場把火全部撲滅；有時候會是誤報。</p>
     <p><b>夜間 00-06</b> 是一個完整 6 小時班別，可以睡覺，但值班、救護班可能會被叫醒。</p>
     <p>太累或太餓時反應會變慢，任務時間會變少。</p>
@@ -581,12 +614,12 @@ let G=null;
 function newGame(lv){
   const {me,ts,sched}=genSched(lv);
   G={lv,t:0,speed:1,sleeping:false,sleepRun:0,maxSleep:0,sleepTotal:0,hun:30,fat:20,me,ts,sched,docs:0,doc:null,
-    trainStarted:false,trainLeft:120,trainDone:false,events:genEvents(),
+    trainStarted:false,trainLeft:120,trainDone:false,trainPts:0,trainSets:0,events:genEvents(),
     meals:[{name:'早餐',menu:'蛋餅加豆漿',at:0,col:'#ffd56b'},{name:'午餐',menu:'排骨便當',at:240,col:'#c98b5e'},{name:'晚餐',menu:'牛肉麵',at:600,col:'#b5653a'}].map(m=>Object.assign(m,{bites:0,first:null,spoiled:false})),
     st:{ems:0,emsG:0,call:0,callG:0,fire:0,fireG:0,other:0,otherG:0,miss:0,allEms:0,allOther:0,fake:0},hot:0,log:[],paused:true,userPaused:false,inEvent:false,running:false,ended:false,lastState:null,eatSel:0};
 }
 function hIdx(){return Math.min(23,Math.floor(G.t/60));}
-function effState(){if(G.trainStarted&&G.trainLeft>0)return 'T';return G.me[hIdx()];}
+function effState(){if(G.trainStarted&&G.trainLeft>0)return 'T';const r=G.me[hIdx()];return r==='T'?'S':r;}
 function isNight(){return NIGHT.includes(hIdx());}
 function canEat(){return !G.inEvent&&effState()!=='T';}
 function canWork(){return !G.inEvent&&effState()!=='T';}
@@ -601,7 +634,11 @@ function startLevel(lv){
   $('#inTable').innerHTML=tableHTML(-1);
   show('intro');
 }
+/* 遊玩人數統計（GoatCounter）：沒載入成功也不影響遊戲 */
+function gc(path,title){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'fire-station-game/'+path,title:title,event:true});}catch(e){}}
 function beginDay(){
+  gc('start-lv'+(G.lv+1),'消防隊：開始第'+(G.lv+1)+'關');
+  gc('play','消防隊：開始遊玩（不分關卡）');
   show('game');
   $('#daytag').textContent=LEVELS[G.lv].name+' · '+LEVELS[G.lv].desc;
   $('#ff').innerHTML='<div class="bubble" id="bubble"></div>'+chibi();
@@ -621,9 +658,9 @@ function advance(m,mode){
     const s=Math.min(1,m);m-=s;G.t+=s;
     if(!G.trainStarted&&hIdx()>=G.ts)G.trainStarted=true;
     const st=effState();
-    if(mode==='normal'&&st==='T'){
+    if(mode==='normal'&&st==='T'&&!G.trainDone){
       G.trainLeft-=s;
-      if(G.trainLeft<=0){G.trainLeft=0;G.trainDone=true;log('訓練完成了，辛苦了！');}
+      if(G.trainLeft<=0){G.trainLeft=0;G.trainDone=true;log('訓練完成了，訓練得分 '+G.trainPts+' 分！');showTrainResult();return true;}
     }
     if(G.sleeping){
       G.sleepRun+=s;G.sleepTotal+=s;G.maxSleep=Math.max(G.maxSleep,G.sleepRun);
@@ -646,7 +683,9 @@ function stateCheck(){
     G.lastState=st;
     const extra={S:'可以吃飯睡覺。',D:isNight()?'夜間值班可以睡，但電話會吵醒你。':'可以吃飯，不能睡覺。',E:'待命時可以吃飯休息。',T:'不能吃飯也不能睡覺。'}[st];
     log('勤務轉換：'+NAME[st]+'，'+extra);
+    if(st==='T'&&!G.inEvent)openTrain();
   }
+  if(trainOpen()&&effState()!=='T'&&!G.trainResult)closeTrain();
   if(G.sleeping&&!canSleep()){wake();log('現在是'+NAME[st]+'時間，不能睡了，起床！');}
   if($('#eatM').classList.contains('on')&&!canEat()){closeEat();log('訓練時間不能吃飯，飯先放著。');}
   if($('#docM').classList.contains('on')&&!canWork()){closeDoc();log('訓練時間不能處理業務，文件先放著。');}
@@ -682,7 +721,7 @@ let last=performance.now();
 function loop(ts){
   const dt=Math.min(0.1,(ts-last)/1000);last=ts;
   if(G&&G.running&&!G.paused&&!G.userPaused){
-    advance(dt*3*G.speed*(G.sleeping?4:1),'normal');
+    advance(trainOpen()?dt*TRAIN_RATE:dt*3*G.speed*(G.sleeping?4:1),'normal');
   }
   if(G&&G.running)render();
   requestAnimationFrame(loop);
@@ -799,12 +838,111 @@ function renderDoc(){
   };
 }
 
+/* ---------- 訓練小遊戲 ---------- */
+const TRAIN_RATE=20/12;   // 訓練面板開著時：12 秒現實時間 = 20 分鐘遊戲時間
+const TPIC={
+ push:`<svg viewBox="0 0 64 40"><rect x="2" y="34" width="60" height="4" rx="2" fill="#e2bb97"/><circle cx="12" cy="17" r="7" fill="#ffe0c7"/><path d="M8 12a7 7 0 0 1 12 0z" fill="#ff5e5e"/><path d="M18 20L56 28" stroke="#ff8a7a" stroke-width="7" stroke-linecap="round"/><path d="M16 22v12M22 22v12" stroke="#ffe0c7" stroke-width="4" stroke-linecap="round"/><path d="M56 28l4 6" stroke="#5d4e75" stroke-width="5" stroke-linecap="round"/></svg>`,
+ target:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#ff6b6b"/><circle cx="24" cy="24" r="14" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#ff6b6b"/><circle cx="24" cy="24" r="3" fill="#fff"/><path d="M2 46l14-14" stroke="#6aa9ff" stroke-width="4" stroke-linecap="round"/></svg>`,
+ lift:`<svg viewBox="0 0 48 48"><rect x="4" y="21" width="40" height="5" rx="2.5" fill="#5d5d6e"/><rect x="4" y="13" width="6" height="21" rx="2" fill="#ff6b6b"/><rect x="38" y="13" width="6" height="21" rx="2" fill="#ff6b6b"/><rect x="11" y="16" width="4" height="15" rx="2" fill="#ff8a7a"/><rect x="33" y="16" width="4" height="15" rx="2" fill="#ff8a7a"/></svg>`,
+ down:`<svg viewBox="0 0 48 48"><path d="M24 6v30M12 26l12 12 12-12" stroke="#6aa9ff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ up:`<svg viewBox="0 0 48 48"><path d="M24 42V12M12 22l12-12 12 12" stroke="#ff8a5c" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
+let trInts=[],trRound=null;
+function trEvery(fn,ms){const i=setInterval(fn,ms);trInts.push(i);}
+function trStop(){trInts.forEach(clearInterval);trInts=[];}
+function trainOpen(){return $('#trainM').classList.contains('on');}
+function openTrain(){
+  if(!G||G.inEvent||effState()!=='T')return;
+  if(G.sleeping)wake();
+  closeEat();closeDoc();
+  $('#trRest').style.display='';
+  openModal('#trainM');trainMenu();
+}
+function closeTrain(){endRound(true);$('#trainM').classList.remove('on');if(G&&G.trainResult){G.trainResult=false;if(!G.inEvent&&!G.ended)G.paused=false;}}
+function trInfo(){$('#trInfo').textContent='剩 '+Math.max(0,Math.ceil(G.trainLeft))+' 分 · 訓練得分 '+G.trainPts;}
+function trainMenu(msg){
+  trInfo();
+  $('#trBody').innerHTML=`${msg?`<div class="evsub" style="text-align:center;color:var(--red2)">${msg}</div>`:''}<div class="evsub">選一種訓練，每組 12 秒（約 20 分鐘）：</div>
+  <div class="trsel">${[['push','伏地挺身'],['target','射水標靶'],['lift','舉重']].map(([k,n])=>`<button class="picbtn" data-g="${k}">${TPIC[k]}<b>${n}</b></button>`).join('')}</div>`;
+  document.querySelectorAll('#trBody .trsel .picbtn').forEach(b=>b.onclick=()=>startRound(b.dataset.g));
+}
+function startRound(g){
+  trStop();
+  const T=12000,t0=performance.now();let pts=0,raw=0;
+  trRound={g,get pts(){return pts;},done:false};
+  const head=n=>`<div class="trbar"><i id="trT" style="width:100%"></i></div><div class="trnum" id="trN">${n}</div>`;
+  const setRaw=(r,p)=>{raw=r;pts=p;$('#trN').textContent=r+(g==='push'?' 下':g==='target'?' 中':' 次');};
+  if(g==='push'){
+    let next='down';
+    $('#trBody').innerHTML=head('0 下')+`<div class="pfig" id="pf">${TPIC.push}</div><div class="picgrid two" style="margin-top:8px"><button class="picbtn" id="pd">${TPIC.down}<b>下</b></button><button class="picbtn" id="pu">${TPIC.up}<b>上</b></button></div><div class="evsub" style="text-align:center;font-size:13px">下、上輪流按，越快越多下</div>`;
+    $('#pd').onclick=()=>{if(next!=='down')return;next='up';$('#pf').classList.add('down');};
+    $('#pu').onclick=()=>{if(next!=='up')return;next='down';$('#pf').classList.remove('down');setRaw(raw+1,Math.min(20,raw+1));};
+  }else if(g==='target'){
+    $('#trBody').innerHTML=head('0 中')+`<div class="trarea" id="ta"></div><div class="evsub" style="text-align:center;font-size:13px">標靶出現就點它，用水柱擊中</div>`;
+    const ta=$('#ta');
+    const spawn=()=>{const d=document.createElement('div');d.className='tgt';d.style.left=(10+Math.random()*80)+'%';d.style.top=(14+Math.random()*72)+'%';
+      d.onpointerdown=e=>{e.preventDefault();d.remove();setRaw(raw+1,Math.min(20,raw+1));const sp=document.createElement('div');sp.className='splash';sp.style.cssText=`left:${d.style.left};top:${d.style.top};width:70px;height:70px;margin:-35px 0 0 -35px;inset:auto;position:absolute`;ta.appendChild(sp);setTimeout(()=>sp.remove(),500);};
+      ta.appendChild(d);setTimeout(()=>d.remove(),1000);};
+    spawn();trEvery(spawn,420);
+  }else{
+    let ph=0,lock=false;
+    $('#trBody').innerHTML=head('0 次')+`<div class="lift" id="lf"><svg viewBox="0 0 120 90"><circle cx="60" cy="40" r="11" fill="#ffe0c7"/><path d="M50 36a11 11 0 0 1 20 0z" fill="#ff5e5e"/><rect x="46" y="52" width="28" height="24" rx="9" fill="#ff8a7a"/><rect x="50" y="76" width="8" height="12" rx="3" fill="#5d4e75"/><rect x="62" y="76" width="8" height="12" rx="3" fill="#5d4e75"/><g class="bb"><path d="M46 56L36 30M74 56L84 30" stroke="#ffe0c7" stroke-width="6" stroke-linecap="round"/><rect x="10" y="26" width="100" height="5" rx="2.5" fill="#5d5d6e"/><rect x="8" y="16" width="9" height="25" rx="3" fill="#ff6b6b"/><rect x="103" y="16" width="9" height="25" rx="3" fill="#ff6b6b"/></g></svg></div>
+    <div class="cpr"><div class="zone" style="left:40%;width:20%"></div><div class="cur" id="lc"></div></div><div style="text-align:center;margin-top:8px"><button class="picbtn big" id="lb">${TPIC.lift}<b>舉起</b></button></div>`;
+    // 指針位置用時間計算，按下（pointerdown）的瞬間判斷，綠色範圍內都算
+    const L0=performance.now(),pos=()=>(Math.sin((performance.now()-L0)/1000*4.2)+1)/2,inZ=p=>p>=0.40-0.02&&p<=0.60+0.02;
+    trEvery(()=>{const p=pos();$('#lc').style.left=(p*100)+'%';if(!inZ(p))lock=false;},16);
+    $('#lb').onpointerdown=e=>{e.preventDefault();const p=pos();if(inZ(p)&&!lock){lock=true;setRaw(raw+1,Math.min(20,(raw+1)*2));const lf=$('#lf');lf.classList.add('up');setTimeout(()=>lf.classList.remove('up'),250);}else toast('時機不對');};
+  }
+  trEvery(()=>{const left=T-(performance.now()-t0);const bar=$('#trT');if(bar)bar.style.width=Math.max(0,left/T*100)+'%';trInfo();if(left<=0)endRound(false);},100);
+}
+function endRound(silent){
+  if(!trRound||trRound.done)return;
+  trStop();trRound.done=true;const p=trRound.pts;trRound=null;
+  G.trainPts+=p;G.trainSets++;
+  if(!silent){log('訓練一組完成，得到 '+p+' 分。');trainMenu('這組得到 '+p+' 分！再來一組？');}
+  else if(p)log('訓練中斷，這組先記 '+p+' 分。');
+}
+/* 訓練時間結束：立刻顯示訓練成果（暫停時間，看完再繼續） */
+function showTrainResult(){
+  endRound(true);
+  G.trainResult=true;G.paused=true;
+  closeEat();closeDoc();
+  const ml=muscleLv(G.trainPts);
+  $('#trInfo').textContent='';
+  $('#trBody').innerHTML=`<div class="evsub" style="text-align:center">訓練結束！今天做了 ${G.trainSets} 組</div><div class="buffbox" style="margin:8px 0"><div class="bfig">${buff(ml)}</div><div><small>訓練成果</small><b>${['還要加油','普通身材','結實','超級壯'][ml]}</b><span>訓練得分 ${G.trainPts} 分</span><div class="mbar">${[0,1,2,3].map(i=>`<i class="${i<=ml?'on':''}"></i>`).join('')}</div></div></div><button class="btn big" style="width:100%" id="trOk">繼續上班</button>`;
+  $('#trRest').style.display='none';
+  openModal('#trainM');
+  $('#trOk').onclick=()=>{G.trainResult=false;G.paused=false;$('#trainM').classList.remove('on');};
+}
+function muscleLv(p){return p>=90?3:p>=55?2:p>=25?1:0;}
+/* 肌肉人：等級 0~3 越來越壯 */
+function buff(lv){
+  const bw=28+lv*7,bx=30-bw/2,arm=5+lv*1.6,bi=2.5+lv*2.3,sk='#ffe0c7',L=bx+2,R=bx+bw-2;
+  return `<svg viewBox="-16 0 92 92">
+  <rect x="18" y="76" width="9" height="13" rx="4" fill="#5d4e75"/><rect x="33" y="76" width="9" height="13" rx="4" fill="#5d4e75"/>
+  <path d="M${L} 57H${L-13}V${40-lv}" stroke="${sk}" stroke-width="${arm}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M${R} 57H${R+13}V${40-lv}" stroke="${sk}" stroke-width="${arm}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="${L-7}" cy="${55-bi*0.5}" r="${bi}" fill="${sk}"/><circle cx="${R+7}" cy="${55-bi*0.5}" r="${bi}" fill="${sk}"/>
+  <circle cx="${L-13}" cy="${38-lv}" r="${3+lv*0.6}" fill="${sk}"/><circle cx="${R+13}" cy="${38-lv}" r="${3+lv*0.6}" fill="${sk}"/>
+  <rect x="${bx}" y="50" width="${bw}" height="30" rx="${10+lv}" fill="#ff8a7a"/>
+  ${lv>=1?`<path d="M${30-bw/4} 56q${bw/8} 4 ${bw/4} 0M30 56q${bw/8} 4 ${bw/4} 0" stroke="#e8705f" stroke-width="1.6" fill="none"/>`:''}
+  ${lv>=2?`<path d="M30 61v13M26 64h8M26 69h8" stroke="#e8705f" stroke-width="1.5"/>`:''}
+  <circle cx="30" cy="30" r="22" fill="${sk}"/>
+  <path d="M8 27a22 22 0 0 1 44 0z" fill="#ff5e5e"/><rect x="4" y="24" width="52" height="6" rx="3" fill="#e94f4f"/><rect x="26" y="9" width="8" height="8" rx="2" fill="#ffd166"/>
+  ${lv>=2?'<path d="M18 34l6 2M42 34l-6 2" stroke="#4a3b3b" stroke-width="2" stroke-linecap="round"/>':''}
+  <circle cx="22" cy="38" r="2.8" fill="#4a3b3b"/><circle cx="38" cy="38" r="2.8" fill="#4a3b3b"/>
+  <ellipse cx="16" cy="44" rx="3.5" ry="2.2" fill="#ffb3b3"/><ellipse cx="44" cy="44" rx="3.5" ry="2.2" fill="#ffb3b3"/>
+  ${lv>=1?'<path d="M24 44q6 6 12 0z" fill="#a3304a"/>':'<path d="M26 46q4 -2 8 0" stroke="#4a3b3b" stroke-width="1.8" fill="none" stroke-linecap="round"/>'}
+  ${lv>=3?'<path d="M-10 20l4 4M70 20l-4 4M-8 8l6 6M68 8l-6 6" stroke="#ffc93c" stroke-width="2.5" stroke-linecap="round"/>':''}
+  </svg>`;
+}
+
 /* ---------- render ---------- */
 function render(){
   $('#clock').textContent=fmt(G.t);
   const st=effState(),hr=(8+G.t/60)%24;
   const pill=$('#pill');pill.textContent=G.inEvent?'出勤中':NAME[st]+(isNight()&&st!=='T'?'（夜）':'');pill.className='pill '+(G.inEvent?'r-F':'r-'+st);
-  const h=hIdx();let nx='';for(let i=h+1;i<24;i++)if(G.me[i]!==G.me[h]){nx='下一班 '+pad((8+i)%24)+':00 '+NAME[G.me[i]];break;}
+  const h=hIdx(),rr=i=>(G.me[i]==='T'&&G.trainDone)?'S':G.me[i];let nx='';for(let i=h+1;i<24;i++)if(rr(i)!==rr(h)){nx='下一班 '+pad((8+i)%24)+':00 '+NAME[rr(i)];break;}
   if(st==='T')nx='訓練剩 '+Math.ceil(G.trainLeft)+' 分';
   $('#nextDuty').textContent=nx;
   $('#hunBar').style.width=G.hun+'%';$('#hunBar').style.background=G.hun>=80?'#ff6b6b':G.hun>=50?'#ffb02e':'#ffd166';$('#hunNum').textContent=Math.round(G.hun);
@@ -843,7 +981,7 @@ function render(){
   $('#sleepBtn').textContent=G.sleeping?'起床':'睡覺';
   $('#sleepBtn').disabled=!G.sleeping&&!canSleep();
   $('#eatBtn').disabled=!canEat();
-  $('#docBtn').disabled=!canWork();
+  const isT=effState()==='T'&&!G.inEvent;$('#docBtn').textContent=isT?'訓練':'業務';$('#docBtn').disabled=!(canWork()||isT);
   if(eating)renderEatLive();
 }
 
@@ -854,7 +992,7 @@ function every(fn,ms){const i=setInterval(fn,ms);evInts.push(i);return i;}
 function startEvent(name){
   G.inEvent=true;G.paused=true;
   if(G.sleeping){wake();log('被'+name+'吵醒了！');}
-  closeEat();closeDoc();closeModal('#tblM');
+  closeEat();closeDoc();closeTrain();closeModal('#tblM');
   $('#ev').classList.add('on');$('#evTitle').textContent=name;timerShow(false);
 }
 function evBody(h){$('#evBody').innerHTML=h;}
@@ -871,7 +1009,7 @@ function finishEvent(type,good,jump,msg){
   const wasT=G.trainStarted&&G.trainLeft>0;
   if(advance(jump,'event'))return;
   log(msg);
-  if(wasT&&G.trainLeft>0&&type==='fire')log('返隊了，繼續完成剩下的訓練（剩 '+Math.ceil(G.trainLeft)+' 分）。');
+  if(wasT&&G.trainLeft>0&&type==='fire'){log('返隊了，繼續完成剩下的訓練（剩 '+Math.ceil(G.trainLeft)+' 分）。');G.paused=false;openTrain();return;}
   G.paused=false;
 }
 /* ---------- 圖案按鈕 ---------- */
@@ -1074,10 +1212,11 @@ function emsReal(q){
   const pos=()=>(Math.sin(ph)+1)/2;
   const fin=ok=>{if(done)return;done=true;stopAll();if(!ok)q.ok=false;emsBack(q,ok?'患者恢復心跳了！趕快送醫。<br>這才是救護車該做的事。':'其他人員接手急救，患者送醫中……',`<div class="person">${happyGuy()}</div>${PIC.vitals}`);};
   runTimer(16*tf(),()=>fin(false));
-  every(()=>{ph+=0.08;const p=pos();$('#cur').style.left=(p*100)+'%';if(p<0.38||p>0.62)lock=false;},20);
-  $('#pressBtn').onclick=()=>{
-    const p=pos();
-    if(p>=0.38&&p<=0.62&&!lock){good++;lock=true;$('#cprN').textContent=good+' / '+need;if(good>=need)fin(true);}
+  const C0=performance.now(),inZ=p=>p>=0.38-0.02&&p<=0.62+0.02;
+  every(()=>{ph=(performance.now()-C0)/1000*4;const p=pos();$('#cur').style.left=(p*100)+'%';if(!inZ(p))lock=false;},16);
+  $('#pressBtn').onpointerdown=e=>{e.preventDefault();
+    ph=(performance.now()-C0)/1000*4;const p=pos();
+    if(inZ(p)&&!lock){good++;lock=true;$('#cprN').textContent=good+' / '+need;if(good>=need)fin(true);}
     else{evPen+=400;toast('節奏不對');}
   };
 }
@@ -1164,7 +1303,7 @@ function openTable(hl){$('#tblBody').innerHTML=tableHTML(hl===undefined?hIdx():h
 /* ---------- end ---------- */
 function endDay(){
   if(G.ended)return;G.ended=true;G.running=false;stopAll();
-  ['#eatM','#docM','#tblM','#ev','#pauseM'].forEach(closeModal);
+  closeTrain();['#eatM','#docM','#tblM','#ev','#pauseM'].forEach(closeModal);
   const md=G.meals.filter(m=>m.bites>=BITES).length;
   const evT=G.st.ems+G.st.call+G.st.fire+G.st.other,evG=G.st.emsG+G.st.callG+G.st.fireG+G.st.otherG;
   const clear=G.trainDone&&G.docs>=10&&G.fat<90;
@@ -1173,10 +1312,13 @@ function endDay(){
   let score=0;
   G.meals.forEach(m=>score+=m.bites>=BITES?20:m.bites*0.1);
   score+=G.trainDone?15:(120-G.trainLeft)/120*10;
-  score+=evG*8+(evT-evG)*3+G.docs*2;score+=(100-G.fat)*0.2+(100-G.hun)*0.05+Math.min(10,G.hot/15);
+  score+=evG*8+(evT-evG)*3+G.docs*2+Math.min(60,G.trainPts*0.5);score+=(100-G.fat)*0.2+(100-G.hun)*0.05+Math.min(10,G.hot/15);
   score=Math.round(score);
   if(stars)saveStars(G.lv,stars);
   const rec=saveBest(G.lv,score);
+  gc((clear?'clear':'fail')+'-lv'+(G.lv+1),'消防隊：第'+(G.lv+1)+'關'+(clear?'過關':'沒過關'));
+  const ml=muscleLv(G.trainPts);
+  $('#resBuff').innerHTML=`<div class="bfig">${buff(ml)}</div><div><small>訓練成果</small><b>${['還要加油','普通身材','結實','超級壯'][ml]}</b><span>訓練得分 ${G.trainPts} 分</span><div class="mbar">${[0,1,2,3].map(i=>`<i class="${i<=ml?'on':''}"></i>`).join('')}</div></div>`;
   $('#resScore').innerHTML=`<div class="rsc"><small>本次得分</small><b>${score}</b>${rec.isNew?'<span class="newrec">新紀錄！</span>':''}</div><div class="rsc"><small>${LEVELS[G.lv].name}最高紀錄</small><b>${rec.best}</b>${rec.isNew&&rec.prev?'<span class="old">舊紀錄 '+rec.prev+'</span>':''}</div>`;
   $('#resTitle').textContent=clear?LEVELS[G.lv].name+' 過關！辛苦了！':'沒有過關……要完成訓練、安檢文件 10 份、疲勞度低於 90';
   $('#resStars').innerHTML=[0,1,2].map(i=>`<div class="star ${i<stars?'on':''}"></div>`).join('');
@@ -1195,6 +1337,7 @@ function endDay(){
     ['最終疲勞度',Math.round(G.fat)],
     ['最終飢餓度',Math.round(G.hun)],
     ['缺失次數',miss+' 次'],
+    ['訓練表現',G.trainPts+' 分（'+G.trainSets+' 組）'],
     ['吃到熱食',G.hot+' 口']
   ].map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('');
   const btns=[`<button class="btn" onclick="startLevel(${G.lv})">再玩一次</button>`];
@@ -1222,6 +1365,17 @@ $('#bowlIc').innerHTML=PIC.bowl;
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
 renderMenu();
+/* 顯示玩過的人數（GoatCounter 公開計數；後台需開啟 Allow adding visitor counts；結果最多延遲約 4 小時） */
+(function showPlayers(){
+  const base='https://onepoint.goatcounter.com/counter/';
+  const tryPath=(paths)=>{
+    if(!paths.length)return;
+    fetch(base+encodeURIComponent(paths[0])+'.json').then(r=>{if(!r.ok)throw 0;return r.json();})
+      .then(d=>{if(!d||!d.count)throw 0;const el=$('#players');el.innerHTML='累計<b>'+d.count+'</b>位消防員報到';el.style.display='inline-block';})
+      .catch(()=>tryPath(paths.slice(1)));
+  };
+  try{tryPath(['fire-station-game/play','/fire-station-game/play']);}catch(e){}
+})();
 requestAnimationFrame(loop);
 </script>
 </body>
