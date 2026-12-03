@@ -30,6 +30,15 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;}
 .lvbtn b{font-size:18px;display:block;}
 .lvbtn small{font-size:13px;color:#9a7b70;}
 .lvbtn.lock{opacity:.5;}
+.lvbest{flex:1;text-align:center;}
+.lvbest small{display:block;font-size:11px;color:#9a7b70;}
+.lvbest b{font-size:17px;color:var(--red2);display:inline;}
+.rscore{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0;}
+.rsc{background:#fff;border-radius:14px;padding:8px;text-align:center;box-shadow:0 3px 0 var(--gray);position:relative;}
+.rsc small{display:block;font-size:12px;color:#9a7b70;font-weight:700;}
+.rsc b{font-size:28px;color:var(--red2);font-weight:900;}
+.newrec{position:absolute;top:-10px;right:-6px;background:#ffc93c;color:#7a5200;font-size:12px;font-weight:900;padding:2px 8px;border-radius:10px;transform:rotate(8deg);animation:pulse 1s infinite;}
+.rsc .old{display:block;font-size:11px;color:#9a7b70;}
 .stars{display:flex;gap:3px;}
 .star{width:20px;height:20px;background:#e8ddd5;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);}
 .star.on{background:#ffc93c;}
@@ -335,6 +344,7 @@ table.dt th{font-size:11px;line-height:1.25;}
   <div class="h2" style="text-align:center">交班時間 08:00</div>
   <div id="resTitle" style="text-align:center;font-weight:800;margin:4px 0 8px"></div>
   <div class="stars big" id="resStars" style="justify-content:center"></div>
+  <div class="rscore" id="resScore"></div>
   <div class="res" id="resList"></div>
   <div id="resBtns" style="display:grid;gap:10px"></div>
 </section>
@@ -445,8 +455,11 @@ let toastT=null;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),900);}
 
 /* ---------- save ---------- */
-function loadSave(){try{const s=JSON.parse(localStorage.getItem('fireDay_v1'));if(s&&s.stars)return s;}catch(e){}return{stars:[0,0,0]};}
-function saveStars(lv,st){const s=loadSave();s.stars[lv]=Math.max(s.stars[lv]||0,st);try{localStorage.setItem('fireDay_v1',JSON.stringify(s));}catch(e){}}
+function loadSave(){let s=null;try{s=JSON.parse(localStorage.getItem('fireDay_v1'));}catch(e){}if(!s||!s.stars)s={stars:[0,0,0]};if(!s.best)s.best=[0,0,0];return s;}
+function writeSave(s){try{localStorage.setItem('fireDay_v1',JSON.stringify(s));}catch(e){}}
+/* 分數記錄：回傳 {prev, best, isNew} */
+function saveBest(lv,score){const s=loadSave();const prev=s.best[lv]||0;const isNew=score>prev;if(isNew){s.best[lv]=score;writeSave(s);}return{prev,best:Math.max(prev,score),isNew};}
+function saveStars(lv,st){const s=loadSave();s.stars[lv]=Math.max(s.stars[lv]||0,st);writeSave(s);}
 
 /* ---------- art ---------- */
 function chibi(o={}){
@@ -1162,6 +1175,8 @@ function endDay(){
   score+=evG*8+(evT-evG)*3+G.docs*2;score+=(100-G.fat)*0.2+(100-G.hun)*0.05+Math.min(10,G.hot/15);
   score=Math.round(score);
   if(stars)saveStars(G.lv,stars);
+  const rec=saveBest(G.lv,score);
+  $('#resScore').innerHTML=`<div class="rsc"><small>本次得分</small><b>${score}</b>${rec.isNew?'<span class="newrec">新紀錄！</span>':''}</div><div class="rsc"><small>${LEVELS[G.lv].name}最高紀錄</small><b>${rec.best}</b>${rec.isNew&&rec.prev?'<span class="old">舊紀錄 '+rec.prev+'</span>':''}</div>`;
   $('#resTitle').textContent=clear?LEVELS[G.lv].name+' 過關！辛苦了！':'沒有過關……要完成訓練、安檢文件 10 份、疲勞度低於 90';
   $('#resStars').innerHTML=[0,1,2].map(i=>`<div class="star ${i<stars?'on':''}"></div>`).join('');
   const ms=m=>m.bites>=BITES?'吃完':m.spoiled?'壞掉了（'+m.bites+' 口）':m.bites+' / '+BITES+' 口';
@@ -1179,8 +1194,7 @@ function endDay(){
     ['最終疲勞度',Math.round(G.fat)],
     ['最終飢餓度',Math.round(G.hun)],
     ['缺失次數',miss+' 次'],
-    ['吃到熱食',G.hot+' 口'],
-    ['總分',score]
+    ['吃到熱食',G.hot+' 口']
   ].map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('');
   const btns=[`<button class="btn" onclick="startLevel(${G.lv})">再玩一次</button>`];
   if(clear&&G.lv<2)btns.unshift(`<button class="btn green big" onclick="startLevel(${G.lv+1})">下一關</button>`);
@@ -1194,7 +1208,7 @@ function renderMenu(){
   const s=loadSave();
   $('#lvList').innerHTML=LEVELS.map((L,i)=>{
     const lock=i>0&&!(s.stars[i-1]>0);
-    return `<button class="lvbtn ${lock?'lock':''}" onclick="${lock?"toast('先通過上一關')":'startLevel('+i+')'}"><div><b>${L.name}</b><small>${lock?'尚未解鎖':L.desc}</small></div><div class="stars">${[0,1,2].map(k=>`<div class="star ${k<(s.stars[i]||0)?'on':''}"></div>`).join('')}</div></button>`;
+    return `<button class="lvbtn ${lock?'lock':''}" onclick="${lock?"toast('先通過上一關')":'startLevel('+i+')'}"><div><b>${L.name}</b><small>${lock?'尚未解鎖':L.desc}</small></div><div class="lvbest">${s.best[i]?'<small>最高紀錄</small><b>'+s.best[i]+' 分</b>':'<small>尚無紀錄</small>'}</div><div class="stars">${[0,1,2].map(k=>`<div class="star ${k<(s.stars[i]||0)?'on':''}"></div>`).join('')}</div></button>`;
   }).join('');
 }
 $('#hero').innerHTML=`<div style="position:absolute;left:0;right:0;bottom:0;height:70px;background:#ff8a7a;border-radius:14px 14px 0 0"></div>
