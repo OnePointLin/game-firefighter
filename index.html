@@ -1374,7 +1374,8 @@ renderMenu();
       .then(d=>{if(!d||!d.count)throw 0;const el=$('#players');el.innerHTML='累計<b>'+d.count+'</b>位消防員報到';el.style.display='inline-block';})
       .catch(()=>tryPath(paths.slice(1)));
   };
-  try{tryPath(['fire-station-game/play','/fire-station-game/play']);}catch(e){}
+  // 只顯示「消防隊：開始遊玩（不分關卡）」事件的人數
+  try{tryPath(['fire-station-game/play']);}catch(e){}
 })();
 requestAnimationFrame(loop);
 </script>
